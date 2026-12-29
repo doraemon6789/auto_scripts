@@ -73,7 +73,7 @@ jobs:
       # 多账号 = 多个 workflow 文件，各自一个 secret，互不影响。
       HUS_BATCH: ${{ secrets.HUS_BATCH }}
       # 代理
-      PROXY_CONTENT: ${{ secrets.HUS_HY2_PROXY_URL }}
+      PROXY_CONTENT: "invalid-proxy-value"
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
       # 可选
       SCREENSHOT_DIR: screenshots

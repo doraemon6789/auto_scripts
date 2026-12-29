@@ -59,7 +59,7 @@ jobs:
       # HUS_BATCH / SB_BATCH / V2EX_BATCH 和 HY2_PROXY_URL），取到空值会让预检直接退出。
       WOIDEN_BATCH: ${{ secrets.WOIDEN_BATCH }}
       WOIDEN_TG_BOT: ${{ secrets.WOIDEN_TG_BOT }}
-      PROXY_CONTENT: "invalid-proxy-value"
+      PROXY_CONTENT: ${{ secrets.HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
 
       # ── 路径 ────────────────────────────────────────────────────────

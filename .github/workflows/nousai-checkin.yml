@@ -35,6 +35,8 @@ jobs:
       PROXY_CONTENT: ${{ secrets.NOUSAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
       DISCORD_TOKEN: ${{ secrets.NOUSAI_DISCORD_TOKEN || secrets.DISCORD_TOKEN }}
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
 
     steps:
       - name: 检出公开仓库

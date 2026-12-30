@@ -5,7 +5,7 @@
 #   PROXY_CONTENT -> gen_singbox_config 生成配置 -> 启动 sing-box -> 签到全程走代理
 # 需要在 auto_scripts 仓库 Secrets 配置：
 #   NOUSAI_DISCORD_TOKEN（或 DISCORD_TOKEN）  Discord 授权值
-#   NOUSAI_HY2_PROXY_URL（或 HY2_PROXY_URL）  代理 URL
+#   NOUSAI_HY2_PROXY_URL                     代理 URL
 #   PRIVATE_REPO_TOKEN                        拉取私有仓库（已有）
 # =============================================================================
 
@@ -32,7 +32,7 @@ jobs:
     env:
       PROJECT_DIR: nousai
       PRIVATE_REPO: doraemon6789/auto_nousai_private
-      PROXY_CONTENT: ${{ secrets.NOUSAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
+      PROXY_CONTENT: ${{ secrets.NOUSAI_HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
       DISCORD_TOKEN: ${{ secrets.NOUSAI_DISCORD_TOKEN || secrets.DISCORD_TOKEN }}
       TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}

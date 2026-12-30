@@ -9,7 +9,7 @@
 #   PRIVATE_REPO_TOKEN                        拉取私有仓库（已有）
 # =============================================================================
 
-name: 🤖 Nousai Discord Auto CheckIn
+name: 🤖 Nousai Discord Auto CheckIn-wxjozk号
 
 on:
   schedule:

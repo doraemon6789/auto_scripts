@@ -1,21 +1,33 @@
 # =============================================================================
-# Nousai Discord 自动签到
-# 每 6 小时运行一次（bot 的 check-in 有效期正好 6 小时）。
-# 脚本与代理逻辑在私有仓库 auto_nousai_private：
-#   PROXY_CONTENT -> gen_singbox_config 生成配置 -> 启动 sing-box -> 签到全程走代理
+# Nousai Discord 自动签到（账号登录 + 登录态复用）
+# 本文件 = 第 2 个账号：luyux222@gmail.com | group Nousai_CheckIn_2 | 目录 nousai/2
+# -----------------------------------------------------------------------------
+# 新增账号 = 复制本文件，改这 5 处（漏一处就会串号）：
+#   1. name:               "🤖 Nousai Discord Auto CheckIn-luyux号"
+#   2. concurrency.group:  Nousai_CheckIn_2        ★ 仓库级共享，同名会串行排队
+#   3. TIME_DIR:           nousai/2
+#   4. DISCORD_EMAIL:      secrets.DISCORD_EMAIL_2 / DISCORD_PASSWORD_2
+#   5. cron                和其他账号错开 10 分钟以上，避免同秒并发 push 冲突
+#
+# 登录态（hus 同款，一个账号一个子文件夹）：
+#   nousai/2/time.txt   执行时间
+#   nousai/2/state.enc  加密的登录态（token），密钥在私库 .nousai_state_key，不进公开库
+#   跑法：先解密校验 state.enc，有效直接复用；失效才用邮箱密码重登并刷新
+#
 # 需要在 auto_scripts 仓库 Secrets 配置：
-#   NOUSAI_DISCORD_TOKEN（或 DISCORD_TOKEN）  Discord 授权值
-#   NOUSAI_HY2_PROXY_URL                     代理 URL
-#   PRIVATE_REPO_TOKEN                        拉取私有仓库（已有）
+#   DISCORD_EMAIL_2 / DISCORD_PASSWORD_2   本账号邮箱与密码
+#   NOUSAI_HY2_PROXY_URL                              代理 URL（各账号共用）
+#   PRIVATE_REPO_TOKEN                                 拉取私有仓库（已有）
+#   NOUSAI_DISCORD_TOKEN / DISCORD_TOKEN                  可选，显式 token 优先，一般不配
 # =============================================================================
 
-name: 🤖 Nousai Discord Auto CheckIn-wxjozk号
+name: 🤖 Nousai Discord Auto CheckIn-luyux号
 
 on:
   schedule:
-    # 每 6 小时一次；避开整点，错开其他签到任务
-    # UTC 00:17 / 06:17 / 12:17 / 18:17 = 北京 08:17 / 14:17 / 20:17 / 02:17
-    - cron: '17 */6 * * *'
+    # 每 6 小时一次；避开整点，与账号①错开
+    # UTC 00:27 / 06:27 / 12:27 / 18:27 = 北京 08:27 / 14:27 / 20:27 / 02:27
+    - cron: '27 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -27,14 +39,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: Nousai_CheckIn
+      group: Nousai_CheckIn_2
       cancel-in-progress: false
     env:
       PROJECT_DIR: nousai
       PRIVATE_REPO: doraemon6789/auto_nousai_private
+      # 登录态与时间文件目录（一个账号一个子文件夹，与其他账号隔开）
+      TIME_DIR: nousai/2
       PROXY_CONTENT: ${{ secrets.NOUSAI_HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
+      # 显式 token 优先；不配就靠 state.enc + 邮箱密码
       DISCORD_TOKEN: ${{ secrets.NOUSAI_DISCORD_TOKEN || secrets.DISCORD_TOKEN }}
+      # 登录态失效时用它们重新登录
+      DISCORD_EMAIL: ${{ secrets.DISCORD_EMAIL_2 }}
+      DISCORD_PASSWORD: ${{ secrets.DISCORD_PASSWORD_2 }}
       TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
       TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
 
@@ -55,14 +73,22 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: 校验 DISCORD_TOKEN
+      - name: 校验登录凭据
         run: |
           python3 - <<'PY'
           import os, sys
           token = os.environ.get("DISCORD_TOKEN", "").strip()
-          if not token:
-              sys.exit("DISCORD_TOKEN 未设置或为空（配置 NOUSAI_DISCORD_TOKEN 或 DISCORD_TOKEN）")
-          print(f"DISCORD_TOKEN 已设置（长度 {len(token)}，内容已隐藏）")
+          email = os.environ.get("DISCORD_EMAIL", "").strip()
+          pwd = os.environ.get("DISCORD_PASSWORD", "").strip()
+          state = os.path.join("${{ env.TIME_DIR }}", "state.enc")
+          has_state = os.path.isfile(state)
+          if token:
+              print(f"DISCORD_TOKEN 已设置（长度 {len(token)}，内容已隐藏）")
+          if email and pwd:
+              print(f"DISCORD_EMAIL 已设置：{email}（密码已隐藏）")
+          if not (token or (email and pwd) or has_state):
+              sys.exit("没有可用登录凭据：请配置 DISCORD_EMAIL + DISCORD_PASSWORD（或 NOUSAI_DISCORD_TOKEN/DISCORD_TOKEN）")
+          print(f"登录态文件 state.enc: {'存在' if has_state else '不存在（首次运行将用账号密码登录）'}")
           PY
 
       - name: 设置 Python
@@ -110,10 +136,13 @@ jobs:
         working-directory: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}
         run: |
           set +e
-          python -u discord_checkin_auto.py > nousai-checkin.log 2>&1
+          # TIME_DIR 相对公开库根目录；脚本据此定位 state.enc（与 time.txt 同目录）
+          export GITHUB_WORKSPACE="${{ github.workspace }}"
+          export TIME_DIR="${{ env.TIME_DIR }}"
+          python -u discord_login_checkin.py > nousai-2-checkin.log 2>&1
           status=$?
           echo "---- 日志全文（完整输出，退出码 ${status}）----"
-          cat nousai-checkin.log || true
+          cat nousai-2-checkin.log || true
           echo "---- 退出码: ${status} ----"
           exit "$status"
 
@@ -121,33 +150,48 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: nousai-checkin-log-${{ github.run_id }}
-          path: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}/nousai-checkin.log
+          name: nousai-2-checkin-log-${{ github.run_id }}
+          path: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}/nousai-2-checkin.log
           retention-days: 7
           if-no-files-found: warn
 
-      - name: 提交执行时间
+      - name: 提交执行时间与登录态
         if: always()
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # 脚本写的是工作区里的 TIME_DIR/state.enc；提交前的 git reset --hard 会把它
+          # 还原成远端旧版，所以先备份到 RUNNER_TEMP，每次 reset 后再恢复（hus 同款）。
+          STATE_KEEP="$RUNNER_TEMP/state.keep.enc"
+          STATE_ABS="${{ github.workspace }}/${{ env.TIME_DIR }}/state.enc"
+          CHECKIN_OUTCOME="${{ steps.checkin.outcome }}"
+          if [ -f "$STATE_ABS" ]; then cp "$STATE_ABS" "$STATE_KEEP"; fi
+
           for attempt in 1 2 3; do
             echo "提交执行时间，第 ${attempt}/3 次尝试"
             git fetch origin refs/heads/main:refs/remotes/origin/main
             git reset --hard origin/main
-            mkdir -p "${{ env.PROJECT_DIR }}"
-            date +'%Y-%m-%d %H:%M:%S' > "${{ env.PROJECT_DIR }}/time.txt"
-            git add "${{ env.PROJECT_DIR }}/time.txt"
-            git commit -m "更新时间文件(nousai): $(date +'%Y-%m-%d %H:%M:%S')"
+            mkdir -p "${{ env.TIME_DIR }}"
+            if [ "$CHECKIN_OUTCOME" != "cancelled" ] && [ -f "$STATE_KEEP" ]; then
+              cp "$STATE_KEEP" "$STATE_ABS"
+            fi
+            date +'%Y-%m-%d %H:%M:%S' > "${{ env.TIME_DIR }}/time.txt"
+            git add "${{ env.TIME_DIR }}/time.txt"
+            if [ "$CHECKIN_OUTCOME" != "cancelled" ] && [ -f "${{ env.TIME_DIR }}/state.enc" ]; then
+              git add "${{ env.TIME_DIR }}/state.enc"
+            fi
+            git commit -m "更新时间文件(nousai/2): $(date +'%Y-%m-%d %H:%M:%S')"
             if git push origin HEAD:refs/heads/main; then
-              echo "执行时间已提交"
+              echo "执行时间与登录态已提交"
               exit 0
             fi
             echo "推送发生并发冲突，重新获取远端后重试"
+            git reset --hard origin/main
             sleep 2
           done
-          echo "::warning::time.txt 3 次推送均失败，本次未更新（不影响签到结果）"
+          echo "::warning::time.txt/state.enc 3 次推送均失败，本次未更新（不影响签到结果）"
 
       - name: 🧹 清理旧的运行记录
         if: always()
@@ -157,7 +201,7 @@ jobs:
           set +e
           current_run="${{ github.run_id }}"
           cutoff_epoch=$(date -d '7 days ago' +%s)
-          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "nousai-checkin.yml" \
+          runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "nousai-checkin-2.yml" \
             --limit=1000 --json databaseId,createdAt,status \
             --jq '.[] | [.databaseId, .createdAt, .status] | @tsv' 2>/dev/null)
           [ -z "$runs" ] && exit 0

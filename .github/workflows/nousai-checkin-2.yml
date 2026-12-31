@@ -55,6 +55,19 @@ jobs:
       # 登录态失效时用它们重新登录
       DISCORD_EMAIL: ${{ secrets.DISCORD_EMAIL_2 }}
       DISCORD_PASSWORD: ${{ secrets.DISCORD_PASSWORD_2 }}
+      # 人机验证打码：NoneCap（key 和本仓库其它脚本共用，配这一个就够）
+      # NoneCap 注册地址 https://dashboard.nonecap.com/overview → 登录后到 API keys 页生成 key
+      NONECAP_API_KEY: ${{ secrets.NONECAP_API_KEY }}
+      NONECAP_BASE_URL: https://api.nonecap.com/v1
+      # 可选：显式代理（PROXY_CONTENT 未配时生效）；一般留空，走 sing-box
+      DISCORD_PROXY: ""
+      # 登录态密文与密钥（默认 <仓库根>/<TIME_DIR>/state.enc 和私库里的 state key）
+      STATE_FILE: ${{ github.workspace }}/nousai/2/state.enc
+      STATE_KEY_FILE: ${{ github.workspace }}/${{ github.repository_owner }}-${{ github.event.repository.name }}-nousai/.nousai_state_key
+      # 可选：指定 openssl 可执行文件（不配则自动探测 OpenSSL 3）
+      OPENSSL_BIN: ""
+      # 旧版明文会话文件（默认私库目录下 discord_session.json；登录态走 state.enc）
+      DISCORD_SESSION_FILE: ${{ github.workspace }}/${{ github.repository_owner }}-${{ github.event.repository.name }}-nousai/discord_session.json
       TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
       TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
 

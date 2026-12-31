@@ -18,7 +18,8 @@
 #   DISCORD_EMAIL_1 / DISCORD_PASSWORD_1   本账号邮箱与密码
 #   NOUSAI_HY2_PROXY_URL                              代理 URL（各账号共用）
 #   PRIVATE_REPO_TOKEN                                 拉取私有仓库（已有）
-#   （不再使用旧 DISCORD_TOKEN secret，避免失效 token 抢占登录态）
+#   NOUSAI_DISCORD_TOKEN                                  可选显式 token；失效会自动回退账号密码并刷新 state.enc
+#   （不再引用旧 DISCORD_TOKEN secret，它已失效）
 # =============================================================================
 
 name: 🤖 Nousai Discord Auto CheckIn-wxjozk号
@@ -48,7 +49,9 @@ jobs:
       TIME_DIR: nousai/1
       PROXY_CONTENT: ${{ secrets.NOUSAI_HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '10808' }}
-      # 不使用旧的 DISCORD_TOKEN secret（已失效）：只走 state.enc 复用 + 邮箱密码兜底
+      # token 优先：显式 token（若配了 NOUSAI_DISCORD_TOKEN）> state.enc 里的 token；
+      # 任一失效都会自动切回账号密码登录，登录后刷新加密 state.enc
+      DISCORD_TOKEN: ${{ secrets.NOUSAI_DISCORD_TOKEN }}
       # 登录态失效时用它们重新登录
       DISCORD_EMAIL: ${{ secrets.DISCORD_EMAIL_1 }}
       DISCORD_PASSWORD: ${{ secrets.DISCORD_PASSWORD_1 }}

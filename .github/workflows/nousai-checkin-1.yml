@@ -22,7 +22,7 @@
 #   （不再引用旧 DISCORD_TOKEN secret，它已失效）
 # =============================================================================
 
-name: 🤖 Nousai Discord Auto CheckIn-wxjozk号
+name: 🤖 Nousai Discord Auto CheckIn-wxjozk
 
 on:
   schedule:
